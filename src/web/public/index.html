@@ -163,6 +163,24 @@
     .outcome-card.ok .outcome-head{color:var(--green)}.outcome-card.fail .outcome-head{color:var(--red)}
     .outcome-body{font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
     .outcome-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:11.5px;color:var(--sub)}
+    .done-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px 37px;font-size:12px;color:var(--green)}
+    .done-line .meta{color:var(--muted);font-size:11.5px}
+    details.process-details{margin:6px 0 18px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);overflow:hidden}
+    details.process-details>summary{list-style:none;cursor:pointer;padding:10px 14px;display:flex;align-items:center;gap:9px;user-select:none;font-size:12.5px;color:var(--sub)}
+    details.process-details>summary::-webkit-details-marker{display:none}
+    details.process-details>summary:hover{background:var(--hover)}
+    details.process-details>summary .p-title{font-weight:600;color:var(--text)}
+    details.process-details>summary .p-meta{color:var(--muted);font-size:11.5px}
+    details.process-details>summary .p-spacer{flex:1}
+    details.process-details>summary .p-live{color:var(--accent)}
+    details.process-details>summary .p-wait{color:var(--amber)}
+    details.process-details .hint-open{display:none}
+    details.process-details[open] .hint-open{display:inline}
+    details.process-details[open] .hint-closed{display:none}
+    .process-body{padding:4px 14px 12px;border-top:1px solid var(--line)}
+    .process-body>.turn-div:first-child{margin-top:10px}
+    .process-body .tool-card,.process-body .policy-note{margin-left:0}
+    .process-body .gate-card{margin:8px 0 10px}
 
     .composer-zone{border-top:1px solid var(--line);background:linear-gradient(to bottom,var(--bg),var(--bg2));padding:10px 28px 12px}
     .composer-inner{max-width:880px;margin:0 auto}
@@ -270,7 +288,7 @@
       <div class="brand">
         <div class="logo-mark" id="logoSlot"></div>
         <div><span class="brand-name">Weft</span><span class="brand-cn">织纬</span></div>
-        <span class="ver-tag" id="verTag">v0.4.0</span>
+        <span class="ver-tag" id="verTag">v0.4.2</span>
       </div>
       <div class="sb-pad">
         <button class="new-task" id="newTaskBtn"><span style="display:flex;align-items:center;gap:8px" data-ico="plus">新任务</span><span style="font-size:11px;color:var(--muted);font-weight:400">Ctrl N</span></button>
@@ -726,38 +744,90 @@ function renderStream() {
 
   const { order, slots } = buildTimeline(r);
   currentSlotMap = slots;
-  let html = `<div class="user-card"><div class="lbl"><span>任务 · ${r.mode === "mock" ? "模拟模型" : "真实模型"}</span><span style="font-family:var(--mono)">${esc(r.id)}</span></div><div class="txt">${esc(r.task)}</div></div>`;
-  for (const item of order) {
+  const renderItem = (item) => {
     switch (item.kind) {
       case "turn": {
         const ctxEv = (r.events || []).find((e) => e.type === "context.built" && e.data.turn === item.turn);
         const tok = ctxEv ? `~${ctxEv.data.estimatedTokens} tok` : "";
-        html += `<div class="turn-div"><span>第 ${item.turn} 轮 · ${esc(item.model || "")} · ${tok}</span><button data-ctx-turn="${item.turn}">查看本轮上下文</button></div>`;
-        break;
+        return `<div class="turn-div"><span>第 ${item.turn} 轮 · ${esc(item.model || "")} · ${tok}</span><button data-ctx-turn="${item.turn}">查看本轮上下文</button></div>`;
       }
       case "assistant":
-        html += `<div class="assistant-msg"><div class="ai-avatar">W</div><div class="ai-content">${fmtText(item.content)}</div></div>`;
-        break;
-      case "slot": html += renderSlot(item.id); break;
-      case "orphanDeny": html += `<div class="policy-note">${ico("shield")} 策略拒绝 ${esc(item.data.toolName)}：${esc(item.data.reason)}</div>`; break;
+        return `<div class="assistant-msg"><div class="ai-avatar">W</div><div class="ai-content">${fmtText(item.content)}</div></div>`;
+      case "slot": return renderSlot(item.id);
+      case "orphanDeny": return `<div class="policy-note">${ico("shield")} 策略拒绝 ${esc(item.data.toolName)}：${esc(item.data.reason)}</div>`;
       case "gate":
-        html += `<div class="gate-card"><div class="head">${ico("shield")}完成门禁拦截：模型申请结束，但未满足验收条件</div><ul>${(item.data.problems || []).map((p) => `<li>${esc(p)}</li>`).join("")}</ul><div class="tip">程序已拒绝结束，并把上述原因作为 system 消息回喂给模型继续处理。</div></div>`;
-        break;
+        return `<div class="gate-card"><div class="head">${ico("shield")}完成门禁拦截：模型申请结束，但未满足验收条件</div><ul>${(item.data.problems || []).map((p) => `<li>${esc(p)}</li>`).join("")}</ul><div class="tip">程序已拒绝结束，并把上述原因作为 system 消息回喂给模型继续处理。</div></div>`;
       case "outcome": {
         const cls = item.status === "completed" ? "ok" : item.status === "failed" ? "fail" : "stop";
         const title = item.status === "completed" ? "任务完成" : item.status === "failed" ? "任务未完成" : "任务已停止";
         const st = item.state || r.state;
         const vOk = st?.verification?.ok;
-        html += `<div class="outcome-card ${cls}">
+        return `<div class="outcome-card ${cls}">
           <div class="outcome-head">${ico(item.status === "completed" ? "check" : "alert")}${title}${item.status === "completed" && vOk ? `<span class="pill ok" style="font-size:11px">独立验收已通过</span>` : ""}</div>
           <div class="outcome-body">${fmtText(item.summary || "")}</div>
           ${st ? `<div class="outcome-stats"><span>轮次 ${st.turn}</span><span>工具调用 ${st.toolCalls}</span><span>修改版本 ${st.mutationVersion}</span>${st.filesTouched?.length ? `<span>触碰文件：${st.filesTouched.map(esc).join(", ")}</span>` : ""}</div>` : ""}
         </div>`;
-        break;
       }
-      default: break;
+      default: return "";
     }
+  };
+
+  // 最终回答放在上面直接可见；中间发言、轮次、工具卡、门禁拦截统一收进答案下方的折叠块（默认收起）
+  const outcomeItem = [...order].reverse().find((it) => it.kind === "outcome");
+  let lastAsstIdx = -1;
+  for (let i = order.length - 1; i >= 0; i--) { if (order[i].kind === "assistant") { lastAsstIdx = i; break; } }
+
+  let answerHtml = "";
+  if (lastAsstIdx >= 0) {
+    const lastAsst = order[lastAsstIdx];
+    const dupSummary = outcomeItem && String(outcomeItem.summary ?? "").trim() === String(lastAsst.content ?? "").trim();
+    answerHtml += renderItem(lastAsst);
+    if (outcomeItem && !dupSummary) {
+      answerHtml += renderItem(outcomeItem);
+    } else if (outcomeItem && dupSummary && outcomeItem.status === "completed") {
+      const st = outcomeItem.state || r.state;
+      const vOk = st?.verification?.ok;
+      answerHtml += `<div class="done-line">${ico("check")}<span>任务完成</span>${vOk ? `<span class="pill ok" style="font-size:11px">独立验收已通过</span>` : ""}${st ? `<span class="meta">轮次 ${st.turn} · 工具调用 ${st.toolCalls} · 修改版本 ${st.mutationVersion}</span>` : ""}</div>`;
+    }
+  } else if (outcomeItem) {
+    answerHtml += renderItem(outcomeItem);
   }
+
+  const processItems = [];
+  for (let i = 0; i < order.length; i++) {
+    if (order[i].kind === "outcome" || i === lastAsstIdx) continue;
+    processItems.push(order[i]);
+  }
+  // 去掉过程尾部空轮次分隔线（该轮唯一文本已被提到答案区时，不留孤儿分隔线）
+  const cleanProcess = processItems.filter((it, idx) => it.kind !== "turn" || (processItems[idx + 1] && processItems[idx + 1].kind !== "turn"));
+
+  const maxTurn = Math.max(0, ...order.filter((it) => it.kind === "turn").map((it) => Number(it.turn) || 0), Number(r.state?.turn || 0));
+  const toolCount = order.filter((it) => it.kind === "slot").length;
+  const gateCount = order.filter((it) => it.kind === "gate").length;
+  let processHtml = "";
+  if (cleanProcess.length) {
+    const pKey = `process:${r.id}`;
+    const pOpen = detailsOpen.has(pKey) ? detailsOpen.get(pKey) : r.status === "waiting_approval";
+    const statusSpan = r.status === "running"
+      ? `<span class="p-live">正在执行</span>`
+      : r.status === "waiting_approval"
+        ? `<span class="p-wait">等待你审批</span>`
+        : `<span class="p-meta"><span class="hint-closed">点击展开详情</span><span class="hint-open">点击收起</span></span>`;
+    processHtml = `<details class="process-details" data-key="${esc(pKey)}" ${pOpen ? "open" : ""}>
+      <summary>
+        ${ico("list")}
+        <span class="p-title">执行过程</span>
+        ${statusSpan}
+        <span class="p-spacer"></span>
+        <span class="p-meta">${maxTurn} 轮 · ${toolCount} 次工具调用${gateCount ? ` · 拦截 ${gateCount} 次` : ""}</span>
+        <span class="chev">${ico("chevron")}</span>
+      </summary>
+      <div class="process-body">${cleanProcess.map(renderItem).join("")}</div>
+    </details>`;
+  }
+
+  let html = `<div class="user-card"><div class="lbl"><span>任务 · ${r.mode === "mock" ? "模拟模型" : "真实模型"}</span><span style="font-family:var(--mono)">${esc(r.id)}</span></div><div class="txt">${esc(r.task)}</div></div>`;
+  html += answerHtml + processHtml;
   if (r.status === "running" && !(r.events || []).length) html += `<div class="empty-tip">正在初始化模型与工作区…</div>`;
   $("#stream").innerHTML = html;
   if (stickBottom) requestAnimationFrame(() => { wrap.scrollTop = wrap.scrollHeight; });

@@ -60,7 +60,14 @@ run("npm install --package-lock-only");
 
 console.log("[2/5] 运行测试并打包 Windows 安装版与便携版");
 run("npm test");
-run("npx electron-builder --win nsis portable --x64");
+// 输出到全新目录，彻底避开旧 release/win-unpacked(.tmp) 被安全软件锁定或 trash 拦截导致的改名失败
+const outDir = `build-out/out-${Date.now()}`;
+run(`npx electron-builder --win nsis portable --x64 -c.directories.output=${outDir}`);
+for (const f of fs.readdirSync(outDir)) {
+  if (/\.(exe|yml)$/.test(f) || f.endsWith(".exe.blockmap")) {
+    fs.copyFileSync(`${outDir}/${f}`, `release/${f}`);
+  }
+}
 
 console.log("[3/5] 提交代码并通过 Git Data API 推送 main");
 run(`git add package.json package-lock.json src electron config tests scripts README.md LICENSE`);
