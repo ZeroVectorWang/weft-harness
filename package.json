@@ -1,0 +1,94 @@
+{
+  "name": "weft-harness",
+  "version": "0.4.1",
+  "private": true,
+  "type": "module",
+  "main": "dist/electron/main.js",
+  "description": "Weft (织纬) — a transparent, policy-driven agent harness",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/tests/core.test.js",
+    "demo": "npm run build && node dist/src/cli.js demo",
+    "start": "npm run build && node dist/src/server.js",
+    "client": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win nsis portable --x64"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0",
+    "typescript": "^5.7.0"
+  },
+  "build": {
+    "appId": "io.weft.harness",
+    "productName": "Weft",
+    "directories": {
+      "output": "release"
+    },
+    "asar": true,
+    "electronDownload": {
+      "mirror": "https://npmmirror.com/mirrors/electron/"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/preload.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "src/web/public",
+        "to": "public"
+      },
+      {
+        "from": "config/harness.json",
+        "to": "default-config/harness.json"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Weft",
+      "artifactName": "${productName}-${version}-Setup-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-Portable-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ZeroVectorWang",
+        "repo": "weft-harness"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZeroVectorWang/weft-harness.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ZeroVectorWang/weft-harness/issues"
+  },
+  "homepage": "https://github.com/ZeroVectorWang/weft-harness#readme",
+  "license": "MIT"
+}

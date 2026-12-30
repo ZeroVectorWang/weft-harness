@@ -1,0 +1,44 @@
+{
+  "systemPrompt": "你是任务执行智能体。先理解验收标准，再用工具获取真实信息。计划用于记录进度，不是执行结果。文件修改后必须调用 verify 进行独立验证；只有验证通过且结果满足用户目标，才能给出最终回答。不要声称未发生的执行结果。",
+  "requirePlan": true,
+  "requireVerification": true,
+  "maxTurns": 20,
+  "maxToolCallsPerTurn": 4,
+  "maxContextChars": 60000,
+  "commandTimeoutMs": 30000,
+  "maxToolOutputChars": 16000,
+  "verificationCommand": "node verify.js",
+  "autoAllowCommandPrefixes": [
+    "node verify.js",
+    "node --version",
+    "dir",
+    "ls",
+    "pwd",
+    "cd",
+    "type",
+    "cat",
+    "echo",
+    "findstr",
+    "where",
+    "tree",
+    "ver",
+    "git status",
+    "git diff",
+    "git log",
+    "git branch",
+    "git show",
+    "npm --version",
+    "npm test",
+    "npm run"
+  ],
+  "protectedNames": [
+    ".git",
+    ".harness",
+    ".env"
+  ],
+  "model": {
+    "model": "deepseek-chat",
+    "baseUrl": "https://api.deepseek.com",
+    "apiKeyEnv": "MODEL_API_KEY"
+  }
+}
