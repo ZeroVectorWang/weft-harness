@@ -102,12 +102,19 @@ tests/              # 核心闭环、权限、模型存储单元测试
 
 ## 自动发布新版本（维护者）
 
-仓库内置 GitHub Actions 工作流 `.github/workflows/release.yml`：
+仓库内置一键发布脚本 `scripts/publish-release.mjs`，通过 GitHub API 直接发布，不依赖 `git push`（适合 `github.com` 网页直连受限但 API 可达的网络环境）：
 
-1. 修改 `package.json` 中的 `version` 并提交推送；
-2. 推送以 `v` 开头的标签，例如 `git tag v0.4.2 && git push origin v0.4.2`；
-3. GitHub 云端 Windows 构建机自动运行测试、打包 NSIS 安装版与便携版，并上传到对应的 GitHub Release（含 `latest.yml`）；
-4. 老用户的安装版客户端会自动检测到新版本。
+```bash
+# 设置拥有 repo 权限的 Token（仅放环境变量，不要写进代码）
+set GH_TOKEN=ghp_你的token
+
+# 一条命令完成：升版本号 → 测试 → 打包 → 推 main → 建 Release 并上传安装包与 latest.yml
+node scripts/publish-release.mjs 0.4.2 "本次更新说明"
+```
+
+发布后，老用户的安装版客户端会自动检测到新版本（更新源默认指向 `ZeroVectorWang/weft-harness`）。
+
+> 关于更新源网络：`electron-updater` 默认从 `github.com` 下载 `latest.yml` 与安装包。如果你的网络直连 `github.com` 受限，可在客户端「设置 → 自动更新」中配置系统代理可达的更新源，或将 `latest.yml` 与 `Setup.exe` 放到自己的服务器/OSS 上并填写自定义更新源地址。
 
 ## License
 
